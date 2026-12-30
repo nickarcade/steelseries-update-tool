@@ -2,8 +2,6 @@
 
 A modernized, cross-platform Python 3 port of the SteelSeries USB HID firmware update utility (`update_tool.exe` v1.2.1), supporting the `fizz` and `fizz-wireless` protocols.
 
-Originally distributed as a Windows-only Python 3.5 PyInstaller executable, this script has been extracted and upgraded to run natively on modern Python (**3.11–3.15+**) across Windows, Linux, and macOS.
-
 ## Requirements
 
 - Python 3.11+ (tested for Python 3.15 compatibility)
