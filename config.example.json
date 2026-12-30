@@ -1,0 +1,14 @@
+{
+  "dev_vid": 4152,
+  "dev_pid": 4704,
+  "dev_bpid": 4705,
+  "requires_boot": true,
+  "report_len": 64,
+  "feature_report_len": 64,
+  "update_protocol": "fizz",
+  "protocol_data": {
+    "fs_id": 0,
+    "file_id": 0
+  },
+  "file": "firmware.bin"
+}
