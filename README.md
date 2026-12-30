@@ -4,7 +4,7 @@ A modernized, cross-platform Python 3 port of the SteelSeries USB HID firmware u
 
 ## Requirements
 
-- Python 3.11+ (tested for Python 3.15 compatibility)
+- Python 3.11+ (tested on Python 3.14 & 3.15-compatible)
 - [`hidapi`](https://pypi.org/project/hidapi/)
 - [`packaging`](https://pypi.org/project/packaging/)
 
@@ -13,6 +13,11 @@ Install dependencies:
 ```bash
 pip install -r requirements.txt
 ```
+
+> **Package collision note:** Do **not** install the separate PyPI package named `hid` alongside `hidapi`. Both claim the `import hid` namespace, and `hid` will shadow `hidapi`'s compiled extension and fail with `ImportError: Unable to load any of the following libraries: libhidapi-hidraw.so ...`. If that happens, run:
+> ```bash
+> python -m pip uninstall -y hid
+> ```
 
 > **Linux note:** You may need `libudev` / `libhidapi` installed and a `udev` rule granting non-root read/write access to SteelSeries (`0x1038`) `hidraw` devices, or run with `sudo`.
 
@@ -67,6 +72,28 @@ Pass `--no-pause` to exit immediately without waiting for a keypress (useful in 
 python3 update_tool.py --config config.json --no-pause
 ```
 
+## Optional: Non-Rooted Android / Termux (`termux-usb`)
+
+`termux-usb` is completely optional and is never needed on Windows, macOS, or Linux.
+
+On non-rooted Android, two things differ:
+1. Android's `libusb` backend reports `usage_page: 0` and `usage: 0` in `--list-devices`, so use `--interface <N>` (or `--path <PATH>`) to target the right HID interface.
+2. Android blocks direct opens on `/dev/bus/usb/...`, so pass the open file descriptor from `termux-usb` via `--usb-fd` (requires `pkg install libusb` and the Termux:API app).
+
+List your USB bus path:
+
+```bash
+termux-usb -l
+```
+
+Run the updater with `termux-usb` (it appends the open integer fd right after `--usb-fd`):
+
+```bash
+termux-usb -r -e "python update_tool.py --config config.json --interface 3 --no-pause --usb-fd" /dev/bus/usb/001/005
+```
+
+> If `requires_boot` is `true` and the device starts in normal app mode, the tool will send the bootloader reset command and exit with a message telling you to re-run `termux-usb` on the newly enumerated bootloader USB path (since Android issues a new fd/path after re-enumeration).
+
 ## CLI Options
 
 | Flag | Description |
@@ -74,6 +101,9 @@ python3 update_tool.py --config config.json --no-pause
 | `--config FILE` | Path to the JSON update configuration file |
 | `--list-devices` | Enumerate connected SteelSeries (`0x1038`) HID devices and exit |
 | `--all` | Used with `--list-devices` to show all HID devices regardless of VID |
+| `--interface N` | Select HID interface number `N` instead of matching `usage_page`/`usage` |
+| `--path PATH` | Open a specific HID device path directly (e.g. `1-1.3.3:1.3`) |
+| `--usb-fd FD` | Optional open USB file descriptor for non-rooted Android (`termux-usb`) |
 | `--no-pause` | Skip the `"Press any key to continue . . ."` prompt on exit |
 | `--version` | Print tool version (`1.2.1`) and exit |
 
@@ -97,7 +127,7 @@ python3 update_tool.py --config config.json --no-pause
 
 ## Protocol & Opcode Overview
 
-The updater binds exclusively to the vendor-defined HID interface matching **`usage_page = 0xFFC0` (65472)** and **`usage = 1`**, prefixing every outgoing packet with report ID `0x00`.
+On desktop OSes, the updater binds exclusively to the vendor-defined HID interface matching **`usage_page = 0xFFC0` (65472)** and **`usage = 1`** (unless overridden with `--interface` or `--path`), prefixing every outgoing packet with report ID `0x00`.
 
 ### Standard (`fizz`) Commands
 
